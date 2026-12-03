@@ -1,0 +1,89 @@
+services:
+  nginx:
+    image: nginx:alpine
+    container_name: btl-nginx
+    restart: unless-stopped
+    ports:
+      - "80:80"
+    volumes:
+      - ./nginx/nginx.conf:/etc/nginx/nginx.conf:ro
+      - ./site1:/usr/share/nginx/html/site1:ro
+      - ./site2:/usr/share/nginx/html/site2:ro
+    depends_on:
+      - nodered
+      - phpmyadmin
+    networks:
+      - btl_web_net
+
+  nodered:
+    image: nodered/node-red:latest
+    container_name: btl-nodered
+    restart: unless-stopped
+    environment:
+      - TZ=Asia/Ho_Chi_Minh
+    ports:
+      - "1880:1880"
+    volumes:
+      - ./node-red/flows.json:/data/flows.json
+    networks:
+      - btl_web_net
+
+  mariadb:
+    image: mariadb:11
+    container_name: btl-mariadb
+    restart: unless-stopped
+    environment:
+      - TZ=Asia/Ho_Chi_Minh
+      - MARIADB_ROOT_PASSWORD=${MARIADB_ROOT_PASSWORD:-root123456}
+      - MARIADB_DATABASE=btl_web
+      - MARIADB_USER=${MARIADB_USER:-btl_user}
+      - MARIADB_PASSWORD=${MARIADB_PASSWORD:-btl123456}
+    ports:
+      - "3306:3306"
+    volumes:
+      - mariadb-data:/var/lib/mysql
+      - ./mariadb/init.sql:/docker-entrypoint-initdb.d/init.sql:ro
+    healthcheck:
+      test: ["CMD", "mariadb-admin", "ping", "-h", "localhost", "-u", "root", "-p${MARIADB_ROOT_PASSWORD:-root123456}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks:
+      - btl_web_net
+
+  phpmyadmin:
+    image: phpmyadmin:latest
+    container_name: btl-phpmyadmin
+    restart: unless-stopped
+    environment:
+      - PMA_HOST=mariadb
+      - PMA_PORT=3306
+      - PMA_USER=${MARIADB_USER:-btl_user}
+      - PMA_PASSWORD=${MARIADB_PASSWORD:-btl123456}
+      - UPLOAD_LIMIT=64M
+    ports:
+      - "8080:80"
+    depends_on:
+      mariadb:
+        condition: service_healthy
+    networks:
+      - btl_web_net
+
+  cloudflared:
+    image: cloudflare/cloudflared:latest
+    container_name: btl-cloudflared
+    restart: unless-stopped
+    profiles:
+      - tunnel
+    command: tunnel --no-autoupdate run --token ${CLOUDFLARE_TUNNEL_TOKEN}
+    depends_on:
+      - nginx
+    networks:
+      - btl_web_net
+
+volumes:
+  mariadb-data:
+
+networks:
+  btl_web_net:
+    name: btl_web_net
