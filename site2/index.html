@@ -1,0 +1,131 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Bài tập lớn Lập trình Web — Website 2: API Xếp loại &amp; Học bổng</title>
+<style>
+  *{box-sizing:border-box} body{margin:0;font-family:system-ui,Arial,sans-serif;color:#17233b;background:#f4f6fb}
+  header{background:#0b6b3a;color:#fff;padding:28px 20px} header h1{margin:0 0 8px;font-size:26px} header p{margin:4px 0;opacity:.92}
+  .wrap{max-width:1020px;margin:0 auto;padding:20px}
+  .card{background:#fff;border:1px solid #dde3ef;border-radius:12px;padding:20px;margin:16px 0;box-shadow:0 2px 8px rgba(11,107,58,.06)}
+  .info{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px}
+  .info div{background:#eaf7ef;border-radius:10px;padding:14px} .info b{display:block;color:#0b6b3a;font-size:13px;text-transform:uppercase} .info span{font-size:18px;font-weight:700}
+  .stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px}
+  .stats div{background:#0b6b3a;color:#fff;border-radius:10px;padding:14px} .stats b{display:block;font-size:24px} .stats span{font-size:13px;opacity:.9}
+  label{font-size:14px;font-weight:600} input,select{padding:9px 10px;border:1px solid #cbd5e1;border-radius:8px;font-size:15px;margin:4px 8px 4px 0}
+  button{background:#0b6b3a;color:#fff;border:0;padding:10px 18px;border-radius:8px;cursor:pointer;font-size:15px}
+  table{width:100%;border-collapse:collapse;margin-top:12px} th,td{border-bottom:1px solid #e2e8f0;padding:9px 8px;text-align:left;font-size:15px} th{background:#eaf7ef}
+  code{background:#eef1f6;padding:2px 6px;border-radius:5px}
+  pre{white-space:pre-wrap;background:#0b1220;color:#d6ffe0;padding:14px;border-radius:8px;font-family:monospace;font-size:13px}
+  .err{color:#b91c1c;font-weight:600} footer{color:#5b6b8c;text-align:center;padding:20px;font-size:13px}
+</style>
+</head>
+<body>
+<header>
+  <div class="wrap" style="padding:0">
+    <h1>Website 2 — API Xếp loại &amp; Học bổng</h1>
+    <p>Bài tập 2: Node-RED RESTful API qua Nginx <code>proxy_pass</code> — gọi bằng <code>fetch()</code>, cùng origin, không CORS / Mixed Content.</p>
+  </div>
+</header>
+<main class="wrap">
+  <section class="card">
+    <h2>Thông tin sinh viên thực hiện</h2>
+    <div class="info">
+      <div><b>Họ và tên</b><span>Trịnh Xuân Quyền</span></div>
+      <div><b>Mã sinh viên</b><span>K235480106059</span></div>
+      <div><b>Lớp</b><span>K59KTP.K01</span></div>
+      <div><b>Học phần</b><span>Lập trình Web</span></div>
+    </div>
+  </section>
+  <section class="card">
+    <h2>Danh sách sinh viên từ API</h2>
+    <p>Endpoint: <code>GET /api/hocbong</code> — qua Nginx tới Node-RED. Thuật toán: xếp loại theo điểm TB, hạ 1 bậc nếu điểm rèn luyện &lt; 50; học bổng 100% (Xuất sắc) / 50% (Giỏi) khi đủ 15 tín chỉ và điểm rèn luyện ≥ 80.</p>
+    <div>
+      <label>Tìm kiếm <input id="search" placeholder="Tên hoặc MSSV"></label>
+      <label>Xếp loại
+        <select id="xeploai">
+          <option value="">Tất cả</option>
+          <option>Xuat sac</option><option>Gioi</option><option>Kha</option>
+          <option>Trung binh</option><option>Yeu</option>
+        </select>
+      </label>
+      <label>Điểm TB tối thiểu <input id="min" type="number" step="0.1" min="0" max="10" placeholder="VD: 8"></label>
+      <button onclick="loadData()">Lọc / Tải lại</button>
+    </div>
+    <p id="status">Đang tải dữ liệu...</p>
+    <div class="stats" id="stats"></div>
+    <table>
+      <thead><tr><th>Hạng</th><th>MSSV</th><th>Họ tên</th><th>Điểm TB</th><th>Điểm RL</th><th>Tín chỉ</th><th>Xếp loại</th><th>Học bổng</th><th>Tiền (đ)</th></tr></thead>
+      <tbody id="tbody"></tbody>
+    </table>
+    <h3>JSON thô trả về</h3>
+    <pre id="raw">...</pre>
+  </section>
+  <section class="card">
+    <h2>Tính xếp loại cho 1 sinh viên (POST)</h2>
+    <p>Endpoint: <code>POST /api/tinh-diem</code> — body JSON <code>{"diemTB": 8.6, "diemRL": 92, "tinChi": 18}</code></p>
+    <label>Điểm TB <input id="diemTB" type="number" step="0.1" min="0" max="10" value="8.6"></label>
+    <label>Điểm RL <input id="diemRL" type="number" min="0" max="100" value="92"></label>
+    <label>Tín chỉ <input id="tinChi" type="number" min="0" value="18"></label>
+    <button onclick="tinhDiem()">Tính</button>
+    <p id="tinhResult"></p>
+  </section>
+</main>
+<footer>BTL_Web_TrinhXuanQuyen_K235480106059 — Bài tập lớn Lập trình Web</footer>
+<script>
+const fmt = n => Number(n).toLocaleString("vi-VN");
+async function loadData(){
+  const st = document.getElementById("status");
+  st.textContent = "Đang tải dữ liệu...";
+  const params = new URLSearchParams();
+  const s = document.getElementById("search").value.trim();
+  const xl = document.getElementById("xeploai").value;
+  const mn = document.getElementById("min").value;
+  if (s) params.set("search", s);
+  if (xl) params.set("xeploai", xl);
+  if (mn !== "") params.set("min", mn);
+  try{
+    const res = await fetch("/api/hocbong?" + params.toString());
+    const data = await res.json();
+    if (!data.ok) throw new Error(data.msg || "API trả về lỗi");
+    st.textContent = "Đã tải " + data.count + " sinh viên (HTTP " + res.status + ").";
+    const tk = data.thongke;
+    document.getElementById("stats").innerHTML =
+      "<div><b>" + tk.tongSV + "</b><span>Tổng sinh viên</span></div>" +
+      "<div><b>" + tk.diemTBTrungBinh + "</b><span>Điểm TB trung bình</span></div>" +
+      "<div><b>" + tk.caoNhat + " / " + tk.thapNhat + "</b><span>Cao nhất / Thấp nhất</span></div>" +
+      "<div><b>" + tk.soDatHocBong + "</b><span>Đạt học bổng</span></div>" +
+      "<div><b>" + fmt(tk.tongTienHocBong) + "</b><span>Tổng tiền học bổng (đ)</span></div>";
+    document.getElementById("tbody").innerHTML = data.dssv.map(s =>
+      "<tr><td>" + s.rank + "</td><td>" + s.mssv + "</td><td>" + s.name + "</td><td>" +
+      s.diemTB + "</td><td>" + s.diemRL + "</td><td>" + s.tinChi + "</td><td>" +
+      s.xeploai + "</td><td>" + s.hocBong + "</td><td>" + fmt(s.money) + "</td></tr>").join("");
+    document.getElementById("raw").textContent = JSON.stringify(data, null, 2);
+  }catch(e){
+    st.innerHTML = '<span class="err">Lỗi: ' + e.message + ' — kiểm tra container nodered và nginx.</span>';
+  }
+}
+async function tinhDiem(){
+  const el = document.getElementById("tinhResult");
+  el.textContent = "Đang tính...";
+  try{
+    const res = await fetch("/api/tinh-diem", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        diemTB: parseFloat(document.getElementById("diemTB").value),
+        diemRL: parseFloat(document.getElementById("diemRL").value),
+        tinChi: parseInt(document.getElementById("tinChi").value, 10)
+      })
+    });
+    const data = await res.json();
+    el.textContent = res.ok
+      ? "Xếp loại: " + data.xeploai + " — Học bổng: " + data.hocBong + " (" + fmt(data.money) + " đ)"
+      : "Lỗi: " + data.msg;
+  }catch(e){ el.textContent = "Lỗi: " + e.message; }
+}
+loadData();
+</script>
+</body>
+</html>
