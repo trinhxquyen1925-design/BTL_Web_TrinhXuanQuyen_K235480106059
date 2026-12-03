@@ -1,0 +1,153 @@
+[
+  {
+    "id": "btl-web-tab",
+    "type": "tab",
+    "label": "BTL Web API",
+    "disabled": false,
+    "info": "API xep loai + hoc bong - BTL Lap trinh Web - Trinh Xuan Quyen K235480106059"
+  },
+  {
+    "id": "http-hocbong",
+    "type": "http in",
+    "z": "btl-web-tab",
+    "name": "GET /api/hocbong",
+    "url": "/api/hocbong",
+    "method": "get",
+    "upload": false,
+    "swaggerDoc": "",
+    "x": 140,
+    "y": 80,
+    "wires": [
+      [
+        "fn-hocbong"
+      ]
+    ]
+  },
+  {
+    "id": "fn-hocbong",
+    "type": "function",
+    "z": "btl-web-tab",
+    "name": "Xep loai + Hoc bong",
+    "func": "// Thuật toán tự thiết kế: Xếp loại + Học bổng từ điểm TB và điểm rèn luyện.\n// Input : mảng dssv cố định (khớp bảng sinhvien trong MariaDB) + query ?search=&xeploai=&min=&limit=\n// Output: dssv đã xếp hạng, kèm thống kê. Không dùng dữ liệu của ví dụ trong đề.\nconst DSSV = [\n  { mssv: \"K235480106059\", name: \"Trinh Xuan Quyen\", diemTB: 8.6, diemRL: 92, tinChi: 18 },\n  { mssv: \"K235480106001\", name: \"Nguyen Van An\",   diemTB: 9.1, diemRL: 88, tinChi: 18 },\n  { mssv: \"K235480106002\", name: \"Tran Thi Binh\",   diemTB: 7.8, diemRL: 85, tinChi: 17 },\n  { mssv: \"K235480106003\", name: \"Le Van Cuong\",    diemTB: 6.9, diemRL: 76, tinChi: 16 },\n  { mssv: \"K235480106004\", name: \"Pham Thi Dung\",   diemTB: 8.2, diemRL: 79, tinChi: 15 },\n  { mssv: \"K235480106005\", name: \"Hoang Van Em\",    diemTB: 5.4, diemRL: 64, tinChi: 15 },\n  { mssv: \"K235480106006\", name: \"Do Thi Hoa\",      diemTB: 9.4, diemRL: 95, tinChi: 19 },\n  { mssv: \"K235480106007\", name: \"Vu Van Giang\",    diemTB: 7.2, diemRL: 48, tinChi: 16 },\n  { mssv: \"K235480106008\", name: \"Bui Thi Ha\",      diemTB: 8.9, diemRL: 90, tinChi: 18 },\n  { mssv: \"K235480106009\", name: \"Dang Van Hung\",   diemTB: 4.6, diemRL: 55, tinChi: 14 }\n];\nconst BACS = [\"Yeu\", \"Trung binh\", \"Kha\", \"Gioi\", \"Xuat sac\"];\nfunction xepLoai(diemTB, diemRL) {\n  let i = diemTB >= 9 ? 4 : diemTB >= 8 ? 3 : diemTB >= 7 ? 2 : diemTB >= 5 ? 1 : 0;\n  if (diemRL < 50 && i > 0) i -= 1; // điểm rèn luyện dưới 50: hạ 1 bậc xếp loại\n  return BACS[i];\n}\nfunction hocBong(xl, diemRL, tinChi) {\n  if (tinChi < 15 || diemRL < 80) return { hocBong: \"Khong\", money: 0 };\n  if (xl === \"Xuat sac\") return { hocBong: \"100%\", money: 1500000 };\n  if (xl === \"Gioi\") return { hocBong: \"50%\", money: 750000 };\n  return { hocBong: \"Khong\", money: 0 };\n}\nconst q = (msg.req && msg.req.query) || {};\nconst search = String(q.search || \"\").trim().toLowerCase();\nconst xeploai = String(q.xeploai || \"\").trim();\nconst min = parseFloat(q.min);\nconst limit = parseInt(q.limit, 10);\n\nlet list = DSSV.map(sv => {\n  const xl = xepLoai(sv.diemTB, sv.diemRL);\n  const hb = hocBong(xl, sv.diemRL, sv.tinChi);\n  return { ...sv, xeploai: xl, hocBong: hb.hocBong, money: hb.money };\n});\n// Sắp xếp giảm dần theo điểm TB, hòa thì điểm rèn luyện cao hơn đứng trước.\nlist.sort((a, b) => (b.diemTB - a.diemTB) || (b.diemRL - a.diemRL));\nlist = list.map((sv, i) => ({ rank: i + 1, ...sv }));\n\nconst thongke = {\n  tongSV: DSSV.length,\n  diemTBTrungBinh: +(DSSV.reduce((t, s) => t + s.diemTB, 0) / DSSV.length).toFixed(2),\n  caoNhat: Math.max(...DSSV.map(s => s.diemTB)),\n  thapNhat: Math.min(...DSSV.map(s => s.diemTB)),\n  soDatHocBong: list.filter(s => s.money > 0).length,\n  tongTienHocBong: list.reduce((t, s) => t + s.money, 0)\n};\n\nlet ketQua = list;\nif (search) ketQua = ketQua.filter(s => s.name.toLowerCase().includes(search) || s.mssv.toLowerCase().includes(search));\nif (xeploai) ketQua = ketQua.filter(s => s.xeploai === xeploai);\nif (!isNaN(min)) ketQua = ketQua.filter(s => s.diemTB >= min);\nif (!isNaN(limit) && limit > 0) ketQua = ketQua.slice(0, limit);\n\nmsg.statusCode = 200;\nmsg.headers = { \"Content-Type\": \"application/json; charset=utf-8\" };\nmsg.payload = { ok: 1, msg: \"thành công\", count: ketQua.length, thongke: thongke, dssv: ketQua };\nreturn msg;",
+    "outputs": 1,
+    "timeout": 0,
+    "noerr": 0,
+    "initialize": "",
+    "finalize": "",
+    "libs": [],
+    "x": 360,
+    "y": 80,
+    "wires": [
+      [
+        "resp-hocbong"
+      ]
+    ]
+  },
+  {
+    "id": "resp-hocbong",
+    "type": "http response",
+    "z": "btl-web-tab",
+    "name": "",
+    "statusCode": "",
+    "headers": {},
+    "x": 560,
+    "y": 80,
+    "wires": []
+  },
+  {
+    "id": "http-tinhdiem",
+    "type": "http in",
+    "z": "btl-web-tab",
+    "name": "POST /api/tinh-diem",
+    "url": "/api/tinh-diem",
+    "method": "post",
+    "upload": false,
+    "swaggerDoc": "",
+    "x": 140,
+    "y": 180,
+    "wires": [
+      [
+        "fn-tinhdiem"
+      ]
+    ]
+  },
+  {
+    "id": "fn-tinhdiem",
+    "type": "function",
+    "z": "btl-web-tab",
+    "name": "Tinh 1 sinh vien",
+    "func": "// POST /api/tinh-diem — tính xếp loại cho 1 sinh viên từ body JSON {diemTB, diemRL, tinChi}\nconst BACS = [\"Yeu\", \"Trung binh\", \"Kha\", \"Gioi\", \"Xuat sac\"];\nconst body = (msg.payload && typeof msg.payload === \"object\") ? msg.payload : {};\nconst q = (msg.req && msg.req.query) || {};\nconst diemTB = parseFloat(body.diemTB ?? q.diemTB);\nconst diemRL = parseFloat(body.diemRL ?? q.diemRL);\nconst tinChi = parseInt(body.tinChi ?? q.tinChi, 10) || 0;\nif (isNaN(diemTB) || diemTB < 0 || diemTB > 10 || isNaN(diemRL) || diemRL < 0 || diemRL > 100) {\n  msg.statusCode = 400;\n  msg.headers = { \"Content-Type\": \"application/json; charset=utf-8\" };\n  msg.payload = { ok: 0, msg: \"diemTB phải trong 0-10 và diemRL trong 0-100\" };\n  return msg;\n}\nlet i = diemTB >= 9 ? 4 : diemTB >= 8 ? 3 : diemTB >= 7 ? 2 : diemTB >= 5 ? 1 : 0;\nif (diemRL < 50 && i > 0) i -= 1;\nconst xeploai = BACS[i];\nlet hocBong = \"Khong\", money = 0;\nif (tinChi >= 15 && diemRL >= 80 && xeploai === \"Xuat sac\") { hocBong = \"100%\"; money = 1500000; }\nelse if (tinChi >= 15 && diemRL >= 80 && xeploai === \"Gioi\") { hocBong = \"50%\"; money = 750000; }\nmsg.statusCode = 200;\nmsg.headers = { \"Content-Type\": \"application/json; charset=utf-8\" };\nmsg.payload = { ok: 1, msg: \"thành công\", diemTB, diemRL, tinChi, xeploai, hocBong, money };\nreturn msg;",
+    "outputs": 1,
+    "timeout": 0,
+    "noerr": 0,
+    "initialize": "",
+    "finalize": "",
+    "libs": [],
+    "x": 360,
+    "y": 180,
+    "wires": [
+      [
+        "resp-tinhdiem"
+      ]
+    ]
+  },
+  {
+    "id": "resp-tinhdiem",
+    "type": "http response",
+    "z": "btl-web-tab",
+    "name": "",
+    "statusCode": "",
+    "headers": {},
+    "x": 560,
+    "y": 180,
+    "wires": []
+  },
+  {
+    "id": "http-ping",
+    "type": "http in",
+    "z": "btl-web-tab",
+    "name": "GET /api/ping",
+    "url": "/api/ping",
+    "method": "get",
+    "upload": false,
+    "swaggerDoc": "",
+    "x": 140,
+    "y": 280,
+    "wires": [
+      [
+        "fn-ping"
+      ]
+    ]
+  },
+  {
+    "id": "fn-ping",
+    "type": "function",
+    "z": "btl-web-tab",
+    "name": "Ping",
+    "func": "msg.statusCode = 200;\nmsg.headers = { \"Content-Type\": \"application/json; charset=utf-8\" };\nmsg.payload = { ok: 1, msg: \"API đang chạy\", service: \"node-red\", time: new Date().toISOString() };\nreturn msg;",
+    "outputs": 1,
+    "timeout": 0,
+    "noerr": 0,
+    "initialize": "",
+    "finalize": "",
+    "libs": [],
+    "x": 360,
+    "y": 280,
+    "wires": [
+      [
+        "resp-ping"
+      ]
+    ]
+  },
+  {
+    "id": "resp-ping",
+    "type": "http response",
+    "z": "btl-web-tab",
+    "name": "",
+    "statusCode": "",
+    "headers": {},
+    "x": 560,
+    "y": 280,
+    "wires": []
+  }
+]
