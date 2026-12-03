@@ -1,0 +1,5 @@
+.env
+mariadb-data/
+*.log
+.DS_Store
+Thumbs.db
