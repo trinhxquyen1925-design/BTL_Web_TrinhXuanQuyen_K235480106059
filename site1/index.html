@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Bài tập lớn Lập trình Web — Website 1</title>
+<style>
+  *{box-sizing:border-box} body{margin:0;font-family:system-ui,Arial,sans-serif;color:#17233b;background:#f4f6fb}
+  header{background:#0f2a5c;color:#fff;padding:28px 20px} header h1{margin:0 0 8px;font-size:28px} header p{margin:4px 0;opacity:.92}
+  .wrap{max-width:960px;margin:0 auto;padding:20px}
+  .card{background:#fff;border:1px solid #dde3ef;border-radius:12px;padding:20px;margin:16px 0;box-shadow:0 2px 8px rgba(15,42,92,.06)}
+  .info{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px}
+  .info div{background:#eef3ff;border-radius:10px;padding:14px} .info b{display:block;color:#0f2a5c;font-size:13px;text-transform:uppercase;letter-spacing:.04em} .info span{font-size:18px;font-weight:700}
+  .btn{display:inline-block;background:#0f2a5c;color:#fff;text-decoration:none;padding:11px 18px;border-radius:8px;margin:6px 8px 0 0;border:0;cursor:pointer;font-size:15px}
+  .btn.alt{background:#fff;color:#0f2a5c;border:1px solid #0f2a5c}
+  code{background:#eef1f6;padding:2px 6px;border-radius:5px}
+  .arch{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;text-align:center}
+  .arch div{background:#0f2a5c;color:#fff;border-radius:10px;padding:16px 10px;font-weight:600}
+  .arch small{display:block;font-weight:400;opacity:.85;margin-top:6px}
+  #pingResult{white-space:pre-wrap;background:#0b1220;color:#d6ffe0;padding:14px;border-radius:8px;font-family:monospace;font-size:13px;min-height:44px}
+  footer{color:#5b6b8c;text-align:center;padding:20px;font-size:13px}
+</style>
+</head>
+<body>
+<header>
+  <div class="wrap" style="padding:0">
+    <h1>Bài tập lớn — Lập trình Web</h1>
+    <p>Website 1: Hạ tầng máy chủ &amp; triển khai đa tên miền (Multi-domain Hosting)</p>
+    <p>Docker + Docker Compose &nbsp;•&nbsp; Nginx Reverse Proxy / Virtual Host &nbsp;•&nbsp; Cloudflare Tunnel</p>
+  </div>
+</header>
+<main class="wrap">
+  <section class="card">
+    <h2>Thông tin sinh viên thực hiện</h2>
+    <div class="info">
+      <div><b>Họ và tên</b><span>Trịnh Xuân Quyền</span></div>
+      <div><b>Mã sinh viên</b><span>K235480106059</span></div>
+      <div><b>Lớp</b><span>K59KTP.K01</span></div>
+      <div><b>Học phần</b><span>Lập trình Web</span></div>
+    </div>
+  </section>
+  <section class="card">
+    <h2>Hệ thống đang chạy những gì?</h2>
+    <div class="arch">
+      <div>Nginx<small>Reverse Proxy<br>Virtual Host</small></div>
+      <div>Node-RED<small>RESTful API<br>:1880</small></div>
+      <div>MariaDB<small>CSDL btl_web<br>:3306</small></div>
+      <div>phpMyAdmin<small>Quản trị CSDL<br>:8080</small></div>
+      <div>cloudflared<small>Cloudflare Tunnel<br>ra Internet thật</small></div>
+    </div>
+    <p>2 website chạy độc lập trên 2 tên miền phụ, cùng 1 máy chủ Nginx, cùng 1 Tunnel:</p>
+    <p><code>web1.trinhquyen.id.vn</code> — trang này &nbsp;•&nbsp; <code>web2.trinhquyen.id.vn</code> — trang gọi API</p>
+    <p><code>db.trinhquyen.id.vn</code> — phpMyAdmin &nbsp;•&nbsp; <code>nodered.trinhquyen.id.vn</code> — Node-RED Editor</p>
+  </section>
+  <section class="card">
+    <h2>Mở các dịch vụ</h2>
+    <p>Các nút dưới tự đổi <code>web1.</code> thành tên miền phụ tương ứng trên cùng tên miền đang mở trang này.</p>
+    <button class="btn" onclick="goSub('web2')">Mở Website 2 — Trang gọi API</button>
+    <button class="btn alt" onclick="goSub('db')">Mở phpMyAdmin</button>
+    <button class="btn alt" onclick="goSub('nodered')">Mở Node-RED Editor</button>
+    <p><button class="btn" onclick="testApi()">Kiểm tra API: GET /api/ping</button></p>
+    <pre id="pingResult">Chưa gọi API.</pre>
+  </section>
+  <section class="card">
+    <h2>Bài tập 2 làm gì?</h2>
+    <p>Node-RED xây API <code>GET /api/hocbong</code> với thuật toán tự thiết kế: xếp loại từ điểm trung bình, hạ 1 bậc nếu điểm rèn luyện dưới 50, xét học bổng 100% / 50% khi đủ tín chỉ và điểm rèn luyện. Nginx định tuyến <code>/api/</code> về Node-RED bằng <code>proxy_pass</code>, trang web gọi bằng <code>fetch()</code> cùng origin nên không lỗi CORS hay Mixed Content.</p>
+    <p>Xem kết quả trực quan ở Website 2.</p>
+  </section>
+</main>
+<footer>BTL_Web_TrinhXuanQuyen_K235480106059 — Bài tập lớn Lập trình Web</footer>
+<script>
+function goSub(prefix){
+  const host = location.host;
+  const target = host.replace(/^(web1|web2|db|nodered)\./, prefix + ".");
+  const url = location.protocol + "//" + (target === host ? prefix + "." + host : target) + "/";
+  window.open(url, "_blank");
+}
+async function testApi(){
+  const el = document.getElementById("pingResult");
+  el.textContent = "Đang gọi /api/ping ...";
+  try{
+    const res = await fetch("/api/ping");
+    const data = await res.json();
+    el.textContent = "HTTP " + res.status + "\n" + JSON.stringify(data, null, 2);
+  }catch(e){
+    el.textContent = "Lỗi: " + e.message + "\n(Kiểm tra container nodered và nginx đã chạy chưa.)";
+  }
+}
+</script>
+</body>
+</html>
