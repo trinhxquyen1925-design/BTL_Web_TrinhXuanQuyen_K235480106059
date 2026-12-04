@@ -1,4 +1,4 @@
-# BÀI TẬP LỚN — Lập trình Web
+# BÀI TẬP LỚN — Phát triển ứng dụng trên nền Web
 
 ## 1. Thông tin sinh viên
 
@@ -65,6 +65,20 @@ Tệp `.env` chứa mật khẩu và token Tunnel, đã được đưa vào `.gi
 ## 4.1. Môi trường làm việc
 
 Máy chủ chạy Windows, sử dụng WSL2 với bản phân phối Ubuntu. Docker Desktop phiên bản 4.92.0, Docker Engine đang chạy, Docker Compose v5.5.1. Mã nguồn được quản lý bằng Git và GitHub CLI (`gh`), đăng nhập bằng device code vì GitHub không còn chấp nhận mật khẩu cho thao tác Git.
+
+Cài đặt Git và GitHub CLI. Kiểm tra phiên bản Git, sau đó cài đặt GitHub CLI bằng apt; phiên bản `gh` là 2.46.0-4. Đăng nhập bằng lệnh `gh auth login`, chọn GitHub.com, giao thức HTTPS, đăng nhập bằng trình duyệt với mã thiết bị, vì GitHub không còn chấp nhận mật khẩu thường cho thao tác Git. Kết quả đăng nhập hiển thị `Logged in as trinhxquyen1925-design`. Repository công khai `BTL_Web_TrinhXuanQuyen_K235480106059` được tạo trên GitHub, sau đó clone repository trống về máy làm việc.
+
+~~~bash
+git --version
+sudo apt install -y gh
+gh --version
+gh auth login
+git clone https://github.com/trinhxquyen1925-design/BTL_Web_TrinhXuanQuyen_K235480106059.git
+~~~
+
+Repository công khai đã tạo xong, trang repository còn trống:
+
+![Repository trống trên GitHub](images/14-repo-trong.jpg)
 
 Bước đầu tiên là clone repository trống về máy:
 
@@ -168,9 +182,25 @@ server {
 
 Kiểm tra bằng lệnh `grep -n "server_name" nginx/nginx.conf`, kết quả đủ 5 khối: `web1`, `web2`, `db`, `nodered` và khối mặc định.
 
+Kiểm tra cú pháp của tệp cấu hình Nginx ngay trong container bằng lệnh `docker compose exec nginx nginx -t`. Kết quả trả về `syntax is ok` và `test is successful`, chứng tỏ cấu hình hợp lệ và Nginx có thể nạp cấu hình mà không gặp lỗi.
+
+~~~bash
+docker compose exec nginx nginx -t
+# nginx: the configuration file /etc/nginx/nginx.conf syntax is ok
+# nginx: configuration file /etc/nginx/nginx.conf test is successful
+~~~
+
 ![Nginx server_name](images/02-nginx-server-name.png)
 
 ## 4.4. Cloudflare Tunnel
+
+Tên miền `trinhquyen.id.vn` được đăng ký tại TENTEN, trạng thái Hoạt động, ngày bắt đầu 2026-09-28 và ngày hết hạn 2028-09-28. Ảnh chụp toàn màn hình trang quản lý tên miền của TENTEN dưới đây cho thấy tên miền, trạng thái và thời hạn sử dụng.
+
+![Tên miền TENTEN](images/12-tenten.png)
+
+Tên miền sau đó được thêm vào tài khoản Cloudflare gói Free và hiển thị trạng thái Active, không cần thay đổi nameserver tại TENTEN.
+
+![Tên miền Active trên Cloudflare](images/13-cloudflare-active.jpg)
 
 Tunnel `btl-web` được tạo trên Cloudflare Zero Trust, trạng thái Healthy, 1 connector. Thêm 4 route, mỗi route trỏ tới `http://nginx:80`, gồm `web1`, `web2`, `db`, `nodered`. Khi chạy, dùng lệnh sau trong thư mục dự án:
 
@@ -179,7 +209,7 @@ docker compose --profile tunnel up -d
 docker ps
 ~~~
 
-Kết quả `docker ps` cho thấy đủ 5 container `btl-nginx`, `btl-nodered`, `btl-mariadb` (healthy), `btl-phpmyadmin` và `btl-cloudflared` đang chạy. Log của `btl-cloudflared` báo TCP Connectivity PASS, Cloudflare API PASS và chuyển sang HTTP/2 do QUIC bị chặn, Tunnel vẫn kết nối bình thường.
+Kết quả `docker ps` cho thấy đủ 5 container `btl-nginx`, `btl-nodered`, `btl-mariadb` (healthy), `btl-phpmyadmin` và `btl-cloudflared` đang chạy. Log của `btl-cloudflared` báo TCP Connectivity PASS, Cloudflare API PASS và chuyển sang HTTP/2 do QUIC bị chặn, Tunnel vẫn kết nối bình thường. Định tuyến của Tunnel và bản ghi DNS phải đồng bộ với nhau: khi route trong Tunnel và bản ghi DNS không khớp, tên miền báo lỗi 1033 hoặc 1016 dù container vẫn chạy bình thường; sau khi xóa rồi thêm lại các route `web1` và `web2` trong Tunnel `btl-web`, Cloudflare tạo lại bản ghi đúng dạng Tunnel và các tên miền hoạt động bình thường.
 
 ![Docker ps](images/03-docker-ps.png)
 
@@ -190,6 +220,10 @@ Kết quả `docker ps` cho thấy đủ 5 container `btl-nginx`, `btl-nodered`,
 Mở `https://web1.trinhquyen.id.vn` trên trình duyệt, trang hiển thị đầy đủ thông tin sinh viên, sơ đồ 5 thành phần hệ thống và danh sách 4 tên miền. Nút chuyển tên miền phụ đổi tiền tố `web2`, `db`, `nodered` và nút kiểm tra gọi `fetch("/api/ping")`.
 
 ![Website 1](images/05-web1.png)
+
+Nội dung tệp `site1/index.html` hiển thị đúng tiêu đề, bảng thông tin sinh viên và các nút kiểm tra:
+
+![Kiểm tra nội dung site1/index.html](images/15-site1-noi-dung.jpg)
 
 ## 4.6. Tổng kết và bài học kinh nghiệm — Bài tập 1
 
@@ -219,6 +253,14 @@ Ba endpoint được xây dựng bằng các node `http in`, `function` và `htt
 | `/api/hocbong` | GET | Trả danh sách đã xếp loại, có lọc theo `search`, `xeploai`, `min`, `limit` |
 | `/api/tinh-diem` | POST | Tính xếp loại và học bổng cho một sinh viên, sai miền giá trị trả HTTP 400 |
 | `/api/ping` | GET | Kiểm tra API đang chạy |
+
+Mỗi endpoint tương ứng với một node `http in` có phương thức và đường dẫn riêng; mỗi luồng đều đi theo thứ tự `http in` rồi `function` rồi `http response`.
+
+| Luồng | Node http in | Phương thức | Đường dẫn |
+|---|---|---|---|
+| 1 | http in | GET | `/api/hocbong` |
+| 2 | http in | POST | `/api/tinh-diem` |
+| 3 | http in | GET | `/api/ping` |
 
 Tệp `node-red/flows.json` được kiểm tra bằng `python3 -m json.tool`, kết quả `JSON_OK`, đếm được 3 node `http in`, 3 node `function`, 3 node `http response`, các đường dẫn `/api/hocbong`, `/api/tinh-diem`, `/api/ping` đúng vị trí.
 
@@ -258,17 +300,21 @@ fetch("/api/hocbong?" + new URLSearchParams({ search, xeploai, min }))
   .then(data => { /* vẽ bảng, thống kê và JSON thô */ });
 ~~~
 
-Trang có bộ lọc tìm kiếm, xếp loại và điểm tối thiểu, bảng kết quả, 5 ô thống kê và khối JSON thô để đối chiếu. Mở `https://web2.trinhquyen.id.vn`, trang tải được 10 sinh viên, HTTP 200, điểm trung bình chung 7.61, cao nhất 9.4, thấp nhất 4.6, 4 sinh viên đạt học bổng, tổng tiền 4.500.000 đồng.
+Trang có bộ lọc tìm kiếm, xếp loại và điểm tối thiểu, bảng kết quả, 5 ô thống kê và khối JSON thô để đối chiếu. Mở `https://web2.trinhquyen.id.vn`, trang tải được 10 sinh viên, HTTP 200, điểm trung bình chung 7.61, cao nhất 9.4, thấp nhất 4.6, 4 sinh viên đạt học bổng, tổng tiền 4.500.000 đồng. Bộ lọc tìm kiếm đối chiếu theo tên và mã số sinh viên; bộ lọc xếp loại chỉ giữ các sinh viên thuộc đúng xếp loại đã chọn; trường điểm tối thiểu loại các sinh viên dưới ngưỡng. Khối JSON thô hiển thị toàn bộ phản hồi của API để đối chiếu trực tiếp với bảng và các ô thống kê.
 
 ![Website 2](images/08-web2.png)
 
+Nội dung tệp `site2/index.html` hiển thị đúng form gọi API, bảng kết quả và khối JSON thô:
+
+![Kiểm tra nội dung site2/index.html](images/16-site2-noi-dung.jpg)
+
 ## 5.4. Kiểm tra phpMyAdmin và Node-RED Editor
 
-Mở `https://db.trinhquyen.id.vn`, đăng nhập phpMyAdmin, bảng `btl_web.sinhvien` hiển thị đủ 10 dòng, khớp với dữ liệu API trả về.
+Mở `https://db.trinhquyen.id.vn`, đăng nhập phpMyAdmin, bảng `btl_web.sinhvien` hiển thị đủ 10 dòng, khớp với dữ liệu API trả về. Thứ tự và giá trị của 10 dòng khớp với danh sách API trả về, dùng làm căn cứ đối chiếu khi kiểm tra tính đúng đắn của thuật toán.
 
 ![phpMyAdmin](images/09-phpmyadmin.png)
 
-Mở `https://nodered.trinhquyen.id.vn`, Node-RED Editor hiển thị flow `BTL Web API` với đủ 3 cặp node `http in`, `function`, `http response` cho 3 endpoint trên.
+Mở `https://nodered.trinhquyen.id.vn`, Node-RED Editor hiển thị flow `BTL Web API` với đủ 3 cặp node `http in`, `function`, `http response` cho 3 endpoint trên. Mỗi flow hiển thị đúng phương thức và đường dẫn của endpoint tương ứng.
 
 ![Node-RED](images/10-nodered.png)
 
@@ -283,7 +329,7 @@ curl -s -X POST -H "Content-Type: application/json" \
 # {"ok":1,"msg":"thành công","diemTB":8.5,"diemRL":90,"tinChi":18,"xeploai":"Gioi","hocBong":"50%","money":750000}
 ~~~
 
-Trường hợp sai miền giá trị, ví dụ `diemTB` bằng 99, API trả HTTP 400 kèm `{"ok":0,"msg":"diemTB phải trong 0-10 và diemRL trong 0-100"}`.
+Trường hợp sai miền giá trị, ví dụ `diemTB` bằng 99, API trả HTTP 400 kèm `{"ok":0,"msg":"diemTB phải trong 0-10 và diemRL trong 0-100"}`. Gửi cùng dữ liệu hợp lệ qua form trên Website 2 cho cùng kết quả. Trường hợp `diemRL` ngoài 0–100 cũng trả HTTP 400 với thông báo tương tự.
 
 ![POST test](images/11-post-test.png)
 
@@ -307,9 +353,24 @@ curl http://127.0.0.1/api/ping
 curl "http://127.0.0.1/api/hocbong?limit=2"
 ~~~
 
+## 6.1. Kiểm tra từng tầng khi có lỗi
+
+Khi tên miền không trả về kết quả đúng, kiểm tra lần lượt từ trong ra ngoài để xác định đúng tầng gây lỗi, thay vì sửa đồng thời nhiều chỗ.
+
+- **Tầng container:** `docker ps` phải thấy đủ 5 container `btl-*`, MariaDB ở trạng thái healthy; xem log của từng container để biết dịch vụ nào dừng.
+- **Tầng Nginx local:** `curl` kèm header Host phải trả đúng tiêu đề của từng website; `nginx -t` phải báo cú pháp hợp lệ.
+- **Tầng Tunnel:** log của `btl-cloudflared` phải báo kết nối tới Cloudflare thành công và Tunnel `btl-web` ở trạng thái Healthy với đủ 4 route.
+- **Tầng DNS:** bản ghi của từng tên miền phụ phải trỏ về đúng Tunnel đang chạy; khi bản ghi còn trỏ về Tunnel đã xóa, tên miền báo lỗi 1033 hoặc 1016.
+
 ## 7. Kết quả kiểm tra
 
 - 5 container `btl-*` đều ở trạng thái Up, MariaDB ở trạng thái healthy.
 - Kiểm tra local: 2 trang web trả đúng tiêu đề, `/api/ping` trả `ok:1`, `/api/hocbong` trả 10 sinh viên, điểm trung bình chung 7.61, 4 học bổng, tổng 4.500.000 đồng.
 - Kiểm tra qua tên miền: `web1`, `web2`, `db`, `nodered` đều mở được trên trình duyệt, bảng phpMyAdmin đủ 10 dòng, Node-RED Editor đủ 3 flow.
 - Kiểm tra POST: dữ liệu hợp lệ trả xếp loại Giỏi, học bổng 50%, 750.000 đồng; dữ liệu sai trả HTTP 400.
+- Kiểm tra local bằng `curl`: hai website trả đúng tiêu đề khác nhau, `/api/hocbong?limit=2` trả `count` bằng 2 với cùng thống kê 10 sinh viên, điểm trung bình chung 7.61.
+- Kiểm tra trên Website 2: bộ lọc tìm kiếm, xếp loại và điểm tối thiểu đều lọc đúng danh sách; form tính điểm gửi POST cho cùng kết quả như kiểm tra bằng `curl`.
+
+Kết quả kiểm tra local bằng `curl` hiển thị đủ tiêu đề của 2 website và JSON của `/api/hocbong`:
+
+![Kiểm tra curl local](images/17-curl-local.jpg)
