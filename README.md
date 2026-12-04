@@ -78,7 +78,7 @@ git clone https://github.com/trinhxquyen1925-design/BTL_Web_TrinhXuanQuyen_K2354
 
 Repository công khai đã tạo xong, trang repository còn trống:
 
-![Repository trống trên GitHub](images/14-repo-trong.jpg)
+![Repository trống trên GitHub](images/14-repo-trong.png)
 
 Bước đầu tiên là clone repository trống về máy:
 
@@ -200,7 +200,7 @@ Tên miền `trinhquyen.id.vn` được đăng ký tại TENTEN, trạng thái H
 
 Tên miền sau đó được thêm vào tài khoản Cloudflare gói Free và hiển thị trạng thái Active, không cần thay đổi nameserver tại TENTEN.
 
-![Tên miền Active trên Cloudflare](images/13-cloudflare-active.jpg)
+![Tên miền Active trên Cloudflare](images/13-cloudflare-active.png)
 
 Tunnel `btl-web` được tạo trên Cloudflare Zero Trust, trạng thái Healthy, 1 connector. Thêm 4 route, mỗi route trỏ tới `http://nginx:80`, gồm `web1`, `web2`, `db`, `nodered`. Khi chạy, dùng lệnh sau trong thư mục dự án:
 
@@ -223,7 +223,7 @@ Mở `https://web1.trinhquyen.id.vn` trên trình duyệt, trang hiển thị đ
 
 Nội dung tệp `site1/index.html` hiển thị đúng tiêu đề, bảng thông tin sinh viên và các nút kiểm tra:
 
-![Kiểm tra nội dung site1/index.html](images/15-site1-noi-dung.jpg)
+![Kiểm tra nội dung site1/index.html](images/15-site1-noi-dung.png)
 
 ## 4.6. Tổng kết và bài học kinh nghiệm — Bài tập 1
 
@@ -306,7 +306,7 @@ Trang có bộ lọc tìm kiếm, xếp loại và điểm tối thiểu, bảng
 
 Nội dung tệp `site2/index.html` hiển thị đúng form gọi API, bảng kết quả và khối JSON thô:
 
-![Kiểm tra nội dung site2/index.html](images/16-site2-noi-dung.jpg)
+![Kiểm tra nội dung site2/index.html](images/16-site2-noi-dung.png)
 
 ## 5.4. Kiểm tra phpMyAdmin và Node-RED Editor
 
@@ -373,4 +373,4 @@ Khi tên miền không trả về kết quả đúng, kiểm tra lần lượt t
 
 Kết quả kiểm tra local bằng `curl` hiển thị đủ tiêu đề của 2 website và JSON của `/api/hocbong`:
 
-![Kiểm tra curl local](images/17-curl-local.jpg)
+![Kiểm tra curl local](images/17-curl-local.png)
