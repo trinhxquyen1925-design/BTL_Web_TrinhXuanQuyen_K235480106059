@@ -196,7 +196,7 @@ docker compose exec nginx nginx -t
 
 Tên miền `trinhquyen.id.vn` được đăng ký tại TENTEN, trạng thái Hoạt động, ngày bắt đầu 2026-09-28 và ngày hết hạn 2028-09-28. Ảnh chụp toàn màn hình trang quản lý tên miền của TENTEN dưới đây cho thấy tên miền, trạng thái và thời hạn sử dụng.
 
-![Tên miền TENTEN](images/12-tenten.png)
+![Tên miền TENTEN](images/12-tenten-moi.png)
 
 Tên miền sau đó được thêm vào tài khoản Cloudflare gói Free và hiển thị trạng thái Active, không cần thay đổi nameserver tại TENTEN.
 
